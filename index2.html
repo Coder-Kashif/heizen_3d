@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Heizen | Software Delivery at Light Speed</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@400;700;800&display=swap');
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --black: #050505;
+    --white: #f5f3ee;
+    --accent: #c8ff00;
+    --accent2: #ff6b35;
+    --muted: #888880;
+    --card-bg: #0e0e0c;
+    --border: rgba(255,255,255,0.08);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Space Grotesk', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  #cursor {
+    position: fixed; width: 12px; height: 12px;
+    background: var(--accent); border-radius: 50%;
+    pointer-events: none; z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s ease, width 0.3s, height 0.3s, background 0.3s;
+    mix-blend-mode: exclusion;
+  }
+  #cursor-ring {
+    position: fixed; width: 40px; height: 40px;
+    border: 1px solid rgba(200,255,0,0.4);
+    border-radius: 50%; pointer-events: none; z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: transform 0.15s ease, width 0.3s, height 0.3s;
+  }
+  body:hover #cursor { opacity: 1; }
+
+  /* Nav */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.5rem 3rem;
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    background: rgba(5,5,5,0.6);
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 1.4rem;
+    letter-spacing: -0.02em;
+    color: var(--white);
+    text-decoration: none;
+  }
+  .logo span { color: var(--accent); }
+  nav ul { display: flex; gap: 2.5rem; list-style: none; }
+  nav ul a {
+    color: var(--muted); text-decoration: none;
+    font-size: 0.85rem; letter-spacing: 0.05em;
+    text-transform: uppercase; transition: color 0.3s;
+  }
+  nav ul a:hover { color: var(--white); }
+  .nav-cta {
+    background: var(--accent); color: var(--black);
+    padding: 0.6rem 1.4rem; border-radius: 100px;
+    font-size: 0.85rem; font-weight: 600;
+    text-decoration: none; letter-spacing: 0.02em;
+    transition: transform 0.2s, box-shadow 0.3s;
+  }
+  .nav-cta:hover { transform: scale(1.04); box-shadow: 0 0 30px rgba(200,255,0,0.4); }
+
+  /* Canvas hero */
+  #hero { position: relative; height: 100vh; overflow: hidden; }
+  #canvas3d {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+  }
+  .hero-content {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; z-index: 10; pointer-events: none;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    border: 1px solid var(--border);
+    background: rgba(200,255,0,0.08);
+    color: var(--accent); padding: 0.4rem 1rem;
+    border-radius: 100px; font-size: 0.78rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    margin-bottom: 2rem;
+    animation: fadeUp 1s ease 0.3s both;
+  }
+  .hero-badge::before {
+    content:''; width: 6px; height: 6px;
+    background: var(--accent); border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(3.5rem, 8vw, 7.5rem);
+    font-weight: 800; line-height: 0.95;
+    letter-spacing: -0.04em;
+    animation: fadeUp 1s ease 0.5s both;
+  }
+  h1 em { color: var(--accent); font-style: normal; display: block; }
+  .hero-sub {
+    max-width: 480px; margin: 1.5rem auto 0;
+    color: var(--muted); font-size: 1.05rem;
+    line-height: 1.7; letter-spacing: 0.01em;
+    animation: fadeUp 1s ease 0.7s both;
+  }
+  .hero-actions {
+    display: flex; gap: 1rem; margin-top: 2.5rem;
+    animation: fadeUp 1s ease 0.9s both;
+    pointer-events: all;
+  }
+  .btn-primary {
+    background: var(--accent); color: var(--black);
+    padding: 0.85rem 2rem; border-radius: 100px;
+    font-weight: 700; font-size: 0.95rem;
+    text-decoration: none; letter-spacing: 0.02em;
+    transition: all 0.3s; display: flex; align-items: center; gap: 0.5rem;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 50px rgba(200,255,0,0.5); }
+  .btn-secondary {
+    border: 1px solid var(--border); color: var(--white);
+    padding: 0.85rem 2rem; border-radius: 100px;
+    font-size: 0.95rem; text-decoration: none;
+    transition: all 0.3s; display: flex; align-items: center; gap: 0.5rem;
+    backdrop-filter: blur(10px);
+  }
+  .btn-secondary:hover { border-color: rgba(255,255,255,0.3); background: rgba(255,255,255,0.05); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Scroll indicator */
+  .scroll-hint {
+    position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    color: var(--muted); font-size: 0.75rem; letter-spacing: 0.15em;
+    text-transform: uppercase; z-index: 10; animation: fadeIn 1s ease 1.5s both;
+  }
+  .scroll-line { width: 1px; height: 50px; background: linear-gradient(to bottom, var(--muted), transparent); animation: scrollAnim 2s infinite; }
+  @keyframes scrollAnim { 0%{transform:scaleY(0);transform-origin:top} 50%{transform:scaleY(1);transform-origin:top} 51%{transform:scaleY(1);transform-origin:bottom} 100%{transform:scaleY(0);transform-origin:bottom} }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+  /* Trusted */
+  .trusted {
+    padding: 4rem 3rem;
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+  }
+  .trusted-label {
+    font-size: 0.75rem; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 2rem;
+  }
+  .logos-track {
+    display: flex; align-items: center; justify-content: center;
+    gap: 4rem; flex-wrap: wrap;
+  }
+  .logo-item {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 1.1rem; color: var(--muted);
+    letter-spacing: 0.1em; text-transform: uppercase;
+    transition: color 0.3s;
+  }
+  .logo-item:hover { color: var(--white); }
+
+  /* Section */
+  section { padding: 7rem 3rem; }
+  .section-tag {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    color: var(--accent); font-size: 0.75rem;
+    letter-spacing: 0.15em; text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+  .section-tag::before { content:''; width: 20px; height: 1px; background: var(--accent); }
+  h2 {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: clamp(2.2rem, 4vw, 3.8rem); line-height: 1.05;
+    letter-spacing: -0.03em; max-width: 700px;
+  }
+  h2 span { color: var(--accent); }
+
+  /* Problem section */
+  .problem { background: var(--card-bg); position: relative; overflow: hidden; }
+  .problem::before {
+    content:''; position: absolute; top: -200px; right: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(200,255,0,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .problem-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 4rem; align-items: center; max-width: 1200px; margin: 0 auto;
+  }
+  .problem-cards { display: flex; flex-direction: column; gap: 1rem; }
+  .prob-card {
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 1.5rem; background: rgba(255,255,255,0.02);
+    transition: all 0.4s; position: relative; overflow: hidden;
+  }
+  .prob-card::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(200,255,0,0.04), transparent);
+    opacity: 0; transition: opacity 0.4s;
+  }
+  .prob-card:hover { border-color: rgba(200,255,0,0.3); transform: translateX(8px); }
+  .prob-card:hover::after { opacity: 1; }
+  .prob-icon {
+    width: 40px; height: 40px; border-radius: 8px;
+    background: rgba(200,255,0,0.1); display: flex;
+    align-items: center; justify-content: center;
+    font-size: 1.2rem; margin-bottom: 0.8rem;
+  }
+  .prob-title { font-weight: 600; margin-bottom: 0.4rem; font-size: 0.95rem; }
+  .prob-desc { color: var(--muted); font-size: 0.85rem; line-height: 1.6; }
+
+  /* Features bento */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: auto;
+    gap: 1.2rem; max-width: 1200px; margin: 3rem auto 0;
+  }
+  .feat {
+    border: 1px solid var(--border); border-radius: 16px;
+    padding: 2rem; background: var(--card-bg);
+    position: relative; overflow: hidden;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .feat:hover { border-color: rgba(200,255,0,0.25); transform: translateY(-4px); }
+  .feat.wide { grid-column: span 2; }
+  .feat.tall { grid-row: span 2; }
+  .feat-number {
+    font-family: 'Syne', sans-serif; font-size: 0.7rem;
+    letter-spacing: 0.2em; color: var(--muted); margin-bottom: 1.5rem;
+  }
+  .feat-icon-wrap {
+    width: 50px; height: 50px; border-radius: 12px;
+    background: rgba(200,255,0,0.08); border: 1px solid rgba(200,255,0,0.15);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem; margin-bottom: 1.5rem;
+  }
+  .feat h3 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.2rem; margin-bottom: 0.7rem; letter-spacing: -0.02em; }
+  .feat p { color: var(--muted); font-size: 0.88rem; line-height: 1.7; }
+  .feat-glow {
+    position: absolute; bottom: -80px; right: -80px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(200,255,0,0.08), transparent 70%);
+    pointer-events: none;
+  }
+  .stat-pill {
+    display: inline-flex; align-items: baseline; gap: 0.3rem;
+    margin-top: 1.5rem;
+  }
+  .stat-num { font-family: 'Syne', sans-serif; font-size: 2.5rem; font-weight: 800; color: var(--accent); }
+  .stat-label { color: var(--muted); font-size: 0.85rem; }
+
+  /* Process */
+  .process { background: var(--card-bg); }
+  .process-steps {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 0; max-width: 1200px; margin: 3rem auto 0;
+    border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+  }
+  .step {
+    padding: 2.5rem 2rem; border-right: 1px solid var(--border);
+    position: relative; transition: background 0.4s;
+  }
+  .step:last-child { border-right: none; }
+  .step:hover { background: rgba(200,255,0,0.03); }
+  .step-num {
+    font-family: 'Syne', sans-serif; font-size: 3.5rem; font-weight: 800;
+    color: rgba(200,255,0,0.12); line-height: 1; margin-bottom: 1.5rem;
+    letter-spacing: -0.05em;
+  }
+  .step h3 { font-weight: 600; font-size: 1rem; margin-bottom: 0.6rem; }
+  .step p { color: var(--muted); font-size: 0.83rem; line-height: 1.6; }
+  .step-line {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 3px; background: transparent; transition: background 0.4s;
+  }
+  .step:hover .step-line { background: linear-gradient(to right, var(--accent), transparent); }
+
+  /* Testimonials */
+  .testimonials-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1.2rem; max-width: 1200px; margin: 3rem auto 0;
+  }
+  .testi {
+    border: 1px solid var(--border); border-radius: 16px;
+    padding: 2rem; background: var(--card-bg);
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .testi:hover { border-color: rgba(255,255,255,0.15); transform: translateY(-4px); }
+  .testi-quote { font-size: 2rem; color: var(--accent); line-height: 1; margin-bottom: 1rem; }
+  .testi p { color: rgba(245,243,238,0.75); font-size: 0.88rem; line-height: 1.7; margin-bottom: 1.5rem; }
+  .testi-author { display: flex; align-items: center; gap: 0.8rem; }
+  .testi-avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #66bb00);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.8rem; color: var(--black);
+  }
+  .testi-name { font-weight: 600; font-size: 0.88rem; }
+  .testi-role { color: var(--muted); font-size: 0.78rem; }
+
+  /* CTA section */
+  .cta-section {
+    position: relative; overflow: hidden;
+    text-align: center; padding: 8rem 3rem;
+    background: var(--card-bg);
+  }
+  .cta-bg {
+    position: absolute; inset: 0; pointer-events: none;
+  }
+  .cta-content { position: relative; z-index: 2; }
+  .cta-section h2 { max-width: 700px; margin: 0 auto 1.5rem; font-size: clamp(2.5rem, 5vw, 4.5rem); }
+  .cta-section p { color: var(--muted); max-width: 480px; margin: 0 auto 2.5rem; font-size: 1rem; }
+
+  /* Footer */
+  footer {
+    padding: 3rem; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 1rem;
+  }
+  .footer-links { display: flex; gap: 2rem; }
+  .footer-links a { color: var(--muted); font-size: 0.83rem; text-decoration: none; transition: color 0.3s; }
+  .footer-links a:hover { color: var(--white); }
+  .footer-copy { color: var(--muted); font-size: 0.83rem; }
+
+  /* Animations on scroll */
+  .reveal { opacity: 0; transform: translateY(40px); transition: opacity 0.8s ease, transform 0.8s ease; }
+  .reveal.visible { opacity: 1; transform: none; }
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+  .reveal-delay-4 { transition-delay: 0.4s; }
+
+  /* Noise overlay */
+  body::after {
+    content: '';
+    position: fixed; inset: 0; pointer-events: none; z-index: 1000;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    nav ul { display: none; }
+    section { padding: 5rem 1.5rem; }
+    .problem-grid, .features-grid, .testimonials-grid, .process-steps { grid-template-columns: 1fr; }
+    .feat.wide { grid-column: span 1; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="logo">HEIZEN<span>.</span></a>
+  <ul>
+    <li><a href="#about">About Us</a></li>
+    <li><a href="#features">Solutions</a></li>
+    <li><a href="#cases">Case Studies</a></li>
+    <li><a href="#blog">Blogs</a></li>
+    <li><a href="#careers">Careers</a></li>
+  </ul>
+  <a href="#contact" class="nav-cta">Book a Strategy Call ↗</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <canvas id="canvas3d"></canvas>
+  <div class="hero-content">
+    <div class="hero-badge">AI + Humans · Enterprise Software</div>
+    <h1>Software Delivery<em>at Light Speed</em></h1>
+    <p class="hero-sub">AI + Humans ship supply chain software 10× faster. Build and launch enterprise-grade software with unprecedented velocity.</p>
+    <div class="hero-actions">
+      <a href="#contact" class="btn-primary">Book a Strategy Call →</a>
+      <a href="#features" class="btn-secondary">See How It Works</a>
+    </div>
+  </div>
+  <div class="scroll-hint">
+    <span>Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- TRUSTED BY -->
+<div class="trusted">
+  <p class="trusted-label">Trusted by Leading Enterprises</p>
+  <div class="logos-track">
+    <span class="logo-item">ITC</span>
+    <span class="logo-item">HUL</span>
+    <span class="logo-item">DHL</span>
+    <span class="logo-item">Compass Group</span>
+    <span class="logo-item" style="color: var(--accent); font-size:0.7rem; letter-spacing:0.2em;">BACKED BY TITAN CAPITAL</span>
+  </div>
+</div>
+
+<!-- PROBLEM -->
+<section class="problem" id="features">
+  <div class="problem-grid">
+    <div class="reveal">
+      <div class="section-tag">The Problem</div>
+      <h2>Too Many Supply Chain Tools.<br><span>Not Enough ROI</span></h2>
+      <p style="color:var(--muted); margin-top:1.5rem; line-height:1.8; font-size:0.95rem;">
+        Data is fragmented, answers aren't trusted, and decisions are still bottlenecked in supply chain operations. Finance, Operations, and Leadership all suffer.
+      </p>
+    </div>
+    <div class="problem-cards reveal reveal-delay-2">
+      <div class="prob-card">
+        <div class="prob-icon">⚡</div>
+        <div class="prob-title">No More Bottlenecks</div>
+        <div class="prob-desc">Teams ask live system questions in natural language, with safe access controls and reliable answers.</div>
+      </div>
+      <div class="prob-card">
+        <div class="prob-icon">🔗</div>
+        <div class="prob-title">One Trusted View</div>
+        <div class="prob-desc">We connect ERP, 3PL, and BI data into a single governed source of truth for inventory, demand, and POs.</div>
+      </div>
+      <div class="prob-card">
+        <div class="prob-icon">📊</div>
+        <div class="prob-title">Measurable Outcomes</div>
+        <div class="prob-desc">We layer agents on top of your data lake and SaaS stack to drive real decisions and workflows.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES BENTO -->
+<section style="max-width:1260px; margin:0 auto; padding: 7rem 3rem;">
+  <div class="section-tag reveal">Our Solutions</div>
+  <h2 class="reveal reveal-delay-1">Built for enterprise.<br><span>Designed for speed.</span></h2>
+  <div class="features-grid">
+
+    <div class="feat wide reveal">
+      <div class="feat-number">01 / INTELLIGENCE</div>
+      <div class="feat-icon-wrap">🤖</div>
+      <h3>Deploy AI Agents on Your Stack</h3>
+      <p>Layer intelligent agents directly on top of your existing data lakes and SaaS tools. Drive real decisions and automate workflows without ripping out existing infrastructure.</p>
+      <div class="stat-pill">
+        <span class="stat-num">10×</span>
+        <span class="stat-label">faster delivery</span>
+      </div>
+      <div class="feat-glow"></div>
+    </div>
+
+    <div class="feat reveal reveal-delay-1">
+      <div class="feat-number">02 / SAFETY</div>
+      <div class="feat-icon-wrap">🔐</div>
+      <h3>Safe AI Outputs</h3>
+      <p>LLMs constrained with code, evals, and human checks so results stay predictable, auditable, and inventory-safe.</p>
+      <div style="display:flex; gap:0.5rem; margin-top:1.5rem; flex-wrap:wrap;">
+        <span style="font-size:0.72rem; padding:0.3rem 0.7rem; border-radius:100px; border:1px solid rgba(200,255,0,0.3); color:var(--accent);">Deterministic</span>
+        <span style="font-size:0.72rem; padding:0.3rem 0.7rem; border-radius:100px; border:1px solid var(--border); color:var(--muted);">Governed</span>
+        <span style="font-size:0.72rem; padding:0.3rem 0.7rem; border-radius:100px; border:1px solid var(--border); color:var(--muted);">Auditable</span>
+      </div>
+    </div>
+
+    <div class="feat reveal reveal-delay-2">
+      <div class="feat-number">03 / SPEED</div>
+      <div class="feat-icon-wrap">⚡</div>
+      <h3>Fast Scenario Planning</h3>
+      <p>"What if" changes run quickly and correctly with deterministic models, not fragile spreadsheets.</p>
+      <div style="margin-top:1.5rem; border:1px solid var(--border); border-radius:10px; padding:1rem; background:rgba(200,255,0,0.03);">
+        <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:0.5rem;">
+          <span style="color:var(--muted)">Inventory</span><span style="color:var(--accent);">$10M</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:0.5rem;">
+          <span style="color:var(--muted)">Service</span><span style="color:var(--accent);">98.4%</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:0.8rem;">
+          <span style="color:var(--muted)">Cost</span><span style="color:var(--accent);">$28M</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="feat tall reveal">
+      <div class="feat-number">04 / DATA</div>
+      <div class="feat-icon-wrap">🌐</div>
+      <h3>Unified Data Fabric</h3>
+      <p>Connect ERP, 3PL, and BI into a single governed source of truth. No more data silos. No more version conflicts.</p>
+      <div style="margin-top:2rem; position:relative; height:120px; overflow:hidden;">
+        <div class="data-orb" style="position:absolute; top:10px; left:50%; transform:translateX(-50%); width:70px; height:70px; border-radius:50%; background:rgba(200,255,0,0.12); border:1px solid rgba(200,255,0,0.3); display:flex; align-items:center; justify-content:center; font-size:0.7rem; text-align:center; color:var(--accent); font-weight:600;">ERP</div>
+        <div style="position:absolute; bottom:0; left:20%; width:55px; height:55px; border-radius:50%; background:rgba(255,107,53,0.1); border:1px solid rgba(255,107,53,0.3); display:flex; align-items:center; justify-content:center; font-size:0.65rem; text-align:center; color:#ff6b35; font-weight:600;">3PL</div>
+        <div style="position:absolute; bottom:0; right:20%; width:55px; height:55px; border-radius:50%; background:rgba(200,255,0,0.07); border:1px solid rgba(200,255,0,0.2); display:flex; align-items:center; justify-content:center; font-size:0.65rem; text-align:center; color:var(--muted); font-weight:600;">BI</div>
+      </div>
+      <p style="margin-top:1rem;">Every team gets one clean, trusted answer — from Finance to Operations to Leadership.</p>
+    </div>
+
+    <div class="feat wide reveal reveal-delay-1">
+      <div class="feat-number">05 / PROCESS</div>
+      <div class="feat-icon-wrap">🔄</div>
+      <h3>AI + Human Collaboration Model</h3>
+      <p>Our unique model combines AI velocity with human expertise. Sprints are faster, code is higher quality, and your team stays in control. Not AI replacing humans — AI amplifying them.</p>
+      <div style="display:flex; gap:1rem; margin-top:1.5rem;">
+        <div style="flex:1; padding:1rem; border-radius:10px; border:1px solid var(--border); text-align:center;">
+          <div style="font-family:'Syne',sans-serif; font-size:1.5rem; font-weight:800; color:var(--accent);">72hr</div>
+          <div style="font-size:0.75rem; color:var(--muted); margin-top:0.3rem;">Sprint Cycle</div>
+        </div>
+        <div style="flex:1; padding:1rem; border-radius:10px; border:1px solid var(--border); text-align:center;">
+          <div style="font-family:'Syne',sans-serif; font-size:1.5rem; font-weight:800; color:var(--accent);">100%</div>
+          <div style="font-size:0.75rem; color:var(--muted); margin-top:0.3rem;">Code Review</div>
+        </div>
+        <div style="flex:1; padding:1rem; border-radius:10px; border:1px solid var(--border); text-align:center;">
+          <div style="font-family:'Syne',sans-serif; font-size:1.5rem; font-weight:800; color:var(--accent);">24/7</div>
+          <div style="font-size:0.75rem; color:var(--muted); margin-top:0.3rem;">Monitoring</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- PROCESS STEPS -->
+<section class="process">
+  <div style="max-width:1200px; margin:0 auto;">
+    <div class="section-tag reveal">How It Works</div>
+    <h2 class="reveal reveal-delay-1">From strategy to<br><span>production in weeks</span></h2>
+    <div class="process-steps reveal reveal-delay-2">
+      <div class="step">
+        <div class="step-line"></div>
+        <div class="step-num">01</div>
+        <h3>Discovery Sprint</h3>
+        <p>We audit your existing stack, map data flows, and identify high-impact automation opportunities within your supply chain.</p>
+      </div>
+      <div class="step">
+        <div class="step-line"></div>
+        <div class="step-num">02</div>
+        <h3>Architecture &amp; Design</h3>
+        <p>Our AI architects design the optimal data fabric and agent architecture that integrates with your current ERP and 3PL systems.</p>
+      </div>
+      <div class="step">
+        <div class="step-line"></div>
+        <div class="step-num">03</div>
+        <h3>Rapid Build</h3>
+        <p>AI-assisted development cycles deliver working software 10× faster. Every sprint is human-reviewed and tested rigorously.</p>
+      </div>
+      <div class="step">
+        <div class="step-line"></div>
+        <div class="step-num">04</div>
+        <h3>Deploy &amp; Scale</h3>
+        <p>We deploy with full monitoring, evals, and guardrails. Then continuously improve based on real operational data.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section>
+  <div style="max-width:1200px; margin:0 auto;">
+    <div class="section-tag reveal">Testimonials</div>
+    <h2 class="reveal reveal-delay-1">What our clients<br><span>are saying</span></h2>
+    <div class="testimonials-grid">
+      <div class="testi reveal">
+        <div class="testi-quote">"</div>
+        <p>Working with Heizen has been a genuinely transformative experience. What was once a highly manual, time-consuming process has now been streamlined into an efficient and scalable solution.</p>
+        <div class="testi-author">
+          <div class="testi-avatar">CC</div>
+          <div>
+            <div class="testi-name">Chor Hung CHOY</div>
+            <div class="testi-role">Senior Manager, DHL</div>
+          </div>
+        </div>
+      </div>
+      <div class="testi reveal reveal-delay-1">
+        <div class="testi-quote">"</div>
+        <p>Every CSM knows the pain of digging through five different tools just to understand one customer. With Heizen, we're building a system that does that work for you automatically.</p>
+        <div class="testi-author">
+          <div class="testi-avatar">PS</div>
+          <div>
+            <div class="testi-name">Palash Soni</div>
+            <div class="testi-role">Co-founder, Goldcast.io</div>
+          </div>
+        </div>
+      </div>
+      <div class="testi reveal reveal-delay-2">
+        <div class="testi-quote">"</div>
+        <p>Partnering with Heizen has been instrumental for Tan90. The platform significantly improved the speed and efficiency of our thermal deliveries and streamlined our entire operation.</p>
+        <div class="testi-author">
+          <div class="testi-avatar">SM</div>
+          <div>
+            <div class="testi-name">Soumalya Mukherjee</div>
+            <div class="testi-role">Founder, Tan90 Thermal Solutions</div>
+          </div>
+        </div>
+      </div>
+      <div class="testi reveal">
+        <div class="testi-quote">"</div>
+        <p>Teachers spend hours creating and grading assignments. We are working with Heizen to close that gap with a platform that brings intelligence, immediacy, and support into the homework cycle.</p>
+        <div class="testi-author">
+          <div class="testi-avatar">JP</div>
+          <div>
+            <div class="testi-name">Joshua Paik</div>
+            <div class="testi-role">Founder, Baki AI</div>
+          </div>
+        </div>
+      </div>
+      <div class="testi reveal reveal-delay-1">
+        <div class="testi-quote">"</div>
+        <p>They're fast, responsive, and deliver with precision. Whether it's AI capabilities, frontend optimization, or migrating our codebase, Heizen is the go-to team for all things tech.</p>
+        <div class="testi-author">
+          <div class="testi-avatar">CB</div>
+          <div>
+            <div class="testi-name">Chavan B</div>
+            <div class="testi-role">Co-founder, Strike</div>
+          </div>
+        </div>
+      </div>
+      <div class="testi reveal reveal-delay-2" style="border-color: rgba(200,255,0,0.2); background: rgba(200,255,0,0.03);">
+        <div style="font-family:'Syne',sans-serif; font-size:1rem; font-weight:700; margin-bottom:0.5rem; color:var(--accent);">Ready to transform your supply chain?</div>
+        <p>Join enterprises like DHL, ITC, and HUL who are shipping software at light speed with Heizen.</p>
+        <a href="#contact" class="btn-primary" style="margin-top:1.5rem; display:inline-flex; pointer-events:all;">Book a Call →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section" id="contact">
+  <canvas id="cta-canvas" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none;"></canvas>
+  <div class="cta-content">
+    <div class="section-tag reveal" style="justify-content:center;">Get Started</div>
+    <h2 class="reveal reveal-delay-1">Ready to ship at<br><span>light speed?</span></h2>
+    <p class="reveal reveal-delay-2">Let's talk about your supply chain challenges. We'll show you exactly how AI + Humans can transform your operations in weeks, not months.</p>
+    <div class="reveal reveal-delay-3">
+      <a href="https://www.heizen.work/contact-us" class="btn-primary" style="display:inline-flex;">Book a Strategy Call →</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <a href="#" class="logo">HEIZEN<span>.</span></a>
+  <div class="footer-links">
+    <a href="#">About Us</a>
+    <a href="#">Case Studies</a>
+    <a href="#">Blogs</a>
+    <a href="#">Careers</a>
+    <a href="#">Privacy Policy</a>
+    <a href="#">Terms</a>
+  </div>
+  <span class="footer-copy">© 2026 Heizen. All Rights Reserved.</span>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ---- CURSOR ---- */
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; cursor.style.left = mx+'px'; cursor.style.top = my+'px'; });
+(function animCursor() {
+  rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+  ring.style.left = rx+'px'; ring.style.top = ry+'px';
+  requestAnimationFrame(animCursor);
+})();
+document.querySelectorAll('a, button').forEach(el => {
+  el.addEventListener('mouseenter', () => { cursor.style.width='20px'; cursor.style.height='20px'; ring.style.width='60px'; ring.style.height='60px'; });
+  el.addEventListener('mouseleave', () => { cursor.style.width='12px'; cursor.style.height='12px'; ring.style.width='40px'; ring.style.height='40px'; });
+});
+
+/* ---- HERO 3D CANVAS ---- */
+(function initHero3D() {
+  const canvas = document.getElementById('canvas3d');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.2;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 100);
+  camera.position.set(0, 0, 5);
+
+  /* Ambient + directional */
+  scene.add(new THREE.AmbientLight(0xffffff, 0.3));
+  const dir = new THREE.DirectionalLight(0xc8ff00, 2);
+  dir.position.set(5, 5, 5);
+  scene.add(dir);
+  const dir2 = new THREE.DirectionalLight(0xff6b35, 1);
+  dir2.position.set(-5, -3, 2);
+  scene.add(dir2);
+
+  /* Central glowing sphere */
+  const sphereGeo = new THREE.SphereGeometry(1.2, 128, 128);
+  const sphereMat = new THREE.MeshStandardMaterial({
+    color: 0x0a0a06, roughness: 0.1, metalness: 0.9,
+    emissive: 0x0d1a00, emissiveIntensity: 0.3,
+  });
+  const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+  scene.add(sphere);
+
+  /* Wireframe overlay */
+  const wfGeo = new THREE.SphereGeometry(1.21, 32, 32);
+  const wfMat = new THREE.MeshBasicMaterial({ color: 0xc8ff00, wireframe: true, transparent: true, opacity: 0.06 });
+  const wf = new THREE.Mesh(wfGeo, wfMat);
+  scene.add(wf);
+
+  /* Glowing ring */
+  const ringGeo = new THREE.TorusGeometry(1.8, 0.015, 16, 200);
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0xc8ff00, transparent: true, opacity: 0.5 });
+  const ring3d = new THREE.Mesh(ringGeo, ringMat);
+  ring3d.rotation.x = Math.PI / 2.5;
+  scene.add(ring3d);
+
+  const ring2Geo = new THREE.TorusGeometry(2.2, 0.008, 16, 200);
+  const ring2Mat = new THREE.MeshBasicMaterial({ color: 0xff6b35, transparent: true, opacity: 0.25 });
+  const ring3d2 = new THREE.Mesh(ring2Geo, ring2Mat);
+  ring3d2.rotation.x = Math.PI / 3;
+  ring3d2.rotation.z = Math.PI / 6;
+  scene.add(ring3d2);
+
+  /* Floating particles */
+  const particleCount = 800;
+  const positions = new Float32Array(particleCount * 3);
+  const colors = new Float32Array(particleCount * 3);
+  const sizes = new Float32Array(particleCount);
+  for (let i = 0; i < particleCount; i++) {
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(Math.random() * 2 - 1);
+    const r = 2 + Math.random() * 3;
+    positions[i*3] = r * Math.sin(phi) * Math.cos(theta);
+    positions[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+    positions[i*3+2] = r * Math.cos(phi);
+    const t = Math.random();
+    colors[i*3] = t > 0.6 ? 0.784 : 1;
+    colors[i*3+1] = t > 0.6 ? 1 : 0.42;
+    colors[i*3+2] = t > 0.6 ? 0 : 0.207;
+    sizes[i] = Math.random() * 2 + 0.5;
+  }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  pGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  pGeo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+  const pMat = new THREE.PointsMaterial({ size: 0.03, vertexColors: true, transparent: true, opacity: 0.8, sizeAttenuation: true });
+  const particles = new THREE.Points(pGeo, pMat);
+  scene.add(particles);
+
+  /* Small orbiting spheres */
+  const orbs = [];
+  const orbData = [
+    { r: 2.2, speed: 0.4, size: 0.08, color: 0xc8ff00, phase: 0 },
+    { r: 2.8, speed: 0.25, size: 0.05, color: 0xff6b35, phase: 2 },
+    { r: 1.9, speed: 0.6, size: 0.06, color: 0xc8ff00, phase: 4 },
+    { r: 3.2, speed: 0.15, size: 0.04, color: 0xffffff, phase: 1 },
+  ];
+  orbData.forEach(d => {
+    const g = new THREE.SphereGeometry(d.size, 12, 12);
+    const m = new THREE.MeshStandardMaterial({ color: d.color, emissive: d.color, emissiveIntensity: 1 });
+    const orb = new THREE.Mesh(g, m);
+    scene.add(orb);
+    orbs.push({ mesh: orb, ...d });
+  });
+
+  /* Mouse interaction */
+  let targetX = 0, targetY = 0;
+  document.addEventListener('mousemove', e => {
+    targetX = (e.clientX / innerWidth - 0.5) * 0.8;
+    targetY = -(e.clientY / innerHeight - 0.5) * 0.8;
+  });
+
+  /* Resize */
+  window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+
+  let t = 0;
+  (function animate() {
+    requestAnimationFrame(animate);
+    t += 0.008;
+    sphere.rotation.y += 0.003;
+    sphere.rotation.x += 0.001;
+    wf.rotation.y -= 0.004;
+    wf.rotation.z += 0.002;
+    ring3d.rotation.y += 0.005;
+    ring3d.rotation.z += 0.002;
+    ring3d2.rotation.x += 0.003;
+    ring3d2.rotation.y -= 0.004;
+    particles.rotation.y += 0.001;
+    camera.position.x += (targetX - camera.position.x) * 0.05;
+    camera.position.y += (targetY - camera.position.y) * 0.05;
+    camera.lookAt(0, 0, 0);
+    orbs.forEach(o => {
+      const angle = t * o.speed + o.phase;
+      o.mesh.position.x = Math.cos(angle) * o.r;
+      o.mesh.position.y = Math.sin(angle * 0.7) * 0.8;
+      o.mesh.position.z = Math.sin(angle) * o.r * 0.5;
+    });
+    renderer.render(scene, camera);
+  })();
+})();
+
+/* ---- CTA canvas - subtle 3D grid ---- */
+(function initCta() {
+  const canvas = document.getElementById('cta-canvas');
+  const w = canvas.offsetWidth || 1200, h = canvas.offsetHeight || 600;
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  let t = 0;
+  function drawGrid() {
+    ctx.clearRect(0, 0, w, h);
+    const gridSize = 60;
+    const vanishX = w / 2, vanishY = h * 0.2;
+    ctx.strokeStyle = 'rgba(200,255,0,0.08)';
+    ctx.lineWidth = 0.5;
+    for (let x = -10; x <= 20; x++) {
+      ctx.beginPath();
+      ctx.moveTo(vanishX, vanishY);
+      ctx.lineTo(vanishX + (x - 5) * 200, h + 100);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= 10; y++) {
+      const progress = y / 10;
+      const yPos = vanishY + (h - vanishY + 100) * progress;
+      ctx.globalAlpha = progress * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(0, yPos);
+      ctx.lineTo(w, yPos);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  drawGrid();
+})();
+
+/* ---- SCROLL REVEAL ---- */
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); } });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+/* ---- Parallax on scroll ---- */
+window.addEventListener('scroll', () => {
+  const y = window.scrollY;
+  const hero = document.getElementById('hero');
+  const heroContent = hero.querySelector('.hero-content');
+  heroContent.style.transform = `translateY(${y * 0.3}px)`;
+  heroContent.style.opacity = Math.max(0, 1 - y / 600);
+});
+</script>
+</body>
+</html>
